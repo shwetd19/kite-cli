@@ -1106,8 +1106,11 @@ pub(crate) fn positions(
                 }
             }
         }
-        let (pnl, day) = position_totals(rows).unwrap_or_default();
-        table.total(summary("Total".into(), "".into(), change(pnl), change(day)));
+        let (pnl, day) = position_totals(rows).map_or_else(
+            || ("N/A".into(), "N/A".into()),
+            |(pnl, day)| (change(pnl), change(day)),
+        );
+        table.total(summary("Total".into(), "".into(), pnl, day));
         doc.table(table);
     }
 }
@@ -2089,6 +2092,26 @@ mod tests {
                 .collect::<String>()
                 .contains("A_LONG_SYMBOL"),
             "{text}"
+        );
+    }
+
+    #[test]
+    fn total_is_na_when_no_position_has_a_pnl() {
+        let value = serde_json::json!({
+            "net": [{"tradingsymbol": "INFY", "exchange": "NSE", "product": "CNC", "quantity": 10,
+                     "average_price": 0.0, "last_price": 1500.0, "pnl": 15000.0, "m2m": 120.0}],
+            "day": []
+        });
+        let mut doc = Doc::default();
+        positions(&value, None, &mut doc);
+        let mut out = Vec::new();
+        doc.write(&mut out, Term::default(), &mut Vec::new(), Term::default())
+            .unwrap();
+        let text = String::from_utf8(out).unwrap();
+        let total = text.lines().find(|line| line.starts_with("Total")).unwrap();
+        assert_eq!(
+            total.split_whitespace().collect::<Vec<_>>(),
+            ["Total", "N/A", "N/A"]
         );
     }
 }
