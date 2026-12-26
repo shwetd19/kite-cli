@@ -641,19 +641,19 @@ pub struct OrderPlaceArgs {
     #[arg(long, ignore_case = true, value_parser = clap::builder::PossibleValuesParser::new(ORDER_TYPES).map(|value| value.to_ascii_uppercase()))]
     pub order_type: String,
     /// Number of shares/contracts/units to transact.
-    #[arg(long, value_parser = parse_order_quantity)]
+    #[arg(long, allow_negative_numbers = true, value_parser = parse_order_quantity)]
     pub quantity: i64,
     /// CNC, NRML, MIS, MTF, etc.
     #[arg(long, ignore_case = true, value_parser = clap::builder::PossibleValuesParser::new(PRODUCTS).map(|value| value.to_ascii_uppercase()))]
     pub product: String,
     /// Limit price for LIMIT/SL orders. Omit or use 0 for MARKET orders.
-    #[arg(long, value_parser = parse_order_price, required_if_eq_any([("order_type", "LIMIT"), ("order_type", "SL")]))]
+    #[arg(long, allow_negative_numbers = true, value_parser = parse_order_price, required_if_eq_any([("order_type", "LIMIT"), ("order_type", "SL")]))]
     pub price: Option<f64>,
     /// Trigger price for SL/SL-M orders.
-    #[arg(long, value_parser = parse_order_price, required_if_eq_any([("order_type", "SL"), ("order_type", "SL-M")]))]
+    #[arg(long, allow_negative_numbers = true, value_parser = parse_order_price, required_if_eq_any([("order_type", "SL"), ("order_type", "SL-M")]))]
     pub trigger_price: Option<f64>,
     /// Quantity disclosed to the market for equity orders.
-    #[arg(long, value_parser = clap::value_parser!(i64).range(0..))]
+    #[arg(long, allow_negative_numbers = true, value_parser = clap::value_parser!(i64).range(0..))]
     pub disclosed_quantity: Option<i64>,
     /// DAY, IOC, TTL.
     #[arg(long, ignore_case = true, value_parser = clap::builder::PossibleValuesParser::new(VALIDITIES).map(|value| value.to_ascii_uppercase()))]
@@ -665,7 +665,7 @@ pub struct OrderPlaceArgs {
     #[arg(long, value_parser = clap::value_parser!(i64).range(2..=50), required_if_eq("variety", "iceberg"))]
     pub iceberg_legs: Option<i64>,
     /// Quantity per iceberg leg. Defaults to Kite web's split: the quantity over the legs, rounded up to whole lots.
-    #[arg(long, value_parser = parse_order_quantity)]
+    #[arg(long, allow_negative_numbers = true, value_parser = parse_order_quantity)]
     pub iceberg_quantity: Option<i64>,
     /// Auction number for auction variety orders.
     #[arg(long, required_if_eq("variety", "auction"))]
@@ -699,16 +699,16 @@ pub struct OrderModifyArgs {
     #[arg(long, ignore_case = true, value_parser = clap::builder::PossibleValuesParser::new(ORDER_TYPES).map(|value| value.to_ascii_uppercase()))]
     pub order_type: Option<String>,
     /// New quantity.
-    #[arg(long, value_parser = parse_order_quantity)]
+    #[arg(long, allow_negative_numbers = true, value_parser = parse_order_quantity)]
     pub quantity: Option<i64>,
     /// New limit price.
-    #[arg(long, value_parser = parse_order_price)]
+    #[arg(long, allow_negative_numbers = true, value_parser = parse_order_price)]
     pub price: Option<f64>,
     /// New trigger price.
-    #[arg(long, value_parser = parse_order_price)]
+    #[arg(long, allow_negative_numbers = true, value_parser = parse_order_price)]
     pub trigger_price: Option<f64>,
     /// New disclosed quantity.
-    #[arg(long, value_parser = clap::value_parser!(i64).range(0..))]
+    #[arg(long, allow_negative_numbers = true, value_parser = clap::value_parser!(i64).range(0..))]
     pub disclosed_quantity: Option<i64>,
     /// New order validity.
     #[arg(long, ignore_case = true, value_parser = clap::builder::PossibleValuesParser::new(VALIDITIES).map(|value| value.to_ascii_uppercase()))]
@@ -771,7 +771,7 @@ pub struct PositionConvertArgs {
     #[arg(long, ignore_case = true, value_parser = clap::builder::PossibleValuesParser::new(["day", "overnight"]).map(|value| value.to_ascii_lowercase()))]
     pub position_type: String,
     /// Quantity to convert.
-    #[arg(long, value_parser = parse_order_quantity)]
+    #[arg(long, allow_negative_numbers = true, value_parser = parse_order_quantity)]
     pub quantity: i64,
     #[arg(long, ignore_case = true, value_parser = clap::builder::PossibleValuesParser::new(PRODUCTS).map(|value| value.to_ascii_uppercase()))]
     pub old_product: String,
@@ -1292,5 +1292,30 @@ mod tests {
         }
         assert_eq!(super::parse_order_price("0").unwrap(), 0.0);
         assert!(super::parse_order_tag("tag123").is_ok());
+    }
+
+    #[test]
+    fn a_negative_number_is_reported_against_its_flag() {
+        use clap::Parser;
+        for flag in [
+            "--price",
+            "--trigger-price",
+            "--quantity",
+            "--disclosed-quantity",
+        ] {
+            let error = super::Cli::try_parse_from([
+                "kite",
+                "orders",
+                "modify",
+                "--order-id",
+                "1",
+                flag,
+                "-5",
+            ])
+            .unwrap_err()
+            .to_string();
+            assert!(error.contains("invalid value '-5'"), "{flag}: {error}");
+            assert!(error.contains(flag), "{flag}: {error}");
+        }
     }
 }
