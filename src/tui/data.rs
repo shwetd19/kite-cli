@@ -90,7 +90,7 @@ pub fn mf_totals(holdings: &[MfHolding]) -> BookTotals {
     for h in holdings {
         totals.invested += crate::tui::data::mf_invested(h);
         totals.current += crate::tui::data::mf_current(h);
-        totals.pnl += h.pnl;
+        totals.pnl += crate::tui::data::mf_pnl(h);
         totals.day_pnl += h.day_change.unwrap_or(0.0) * h.quantity;
         totals.prev_value += h.quantity * mf_previous_nav(h).unwrap_or(0.0);
     }
@@ -1484,7 +1484,7 @@ mod tests {
             for h in &hs {
                 invested += h.quantity * h.average_price;
                 current += h.quantity * h.last_price;
-                pnl += h.pnl;
+                pnl += h.quantity * (h.last_price - h.average_price);
                 day_pnl += h.day_change.unwrap_or(0.0) * h.quantity;
                 prev_value += h.quantity * super::mf_previous_nav(h).unwrap_or(0.0);
             }

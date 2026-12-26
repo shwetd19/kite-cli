@@ -123,6 +123,11 @@ pub fn mf_current(row: &MfHolding) -> f64 {
     row.quantity * row.last_price
 }
 
+/// Kite's `pnl` for a fund can be `0`, so work it out from the NAV, as `kite mf holdings` does.
+pub fn mf_pnl(row: &MfHolding) -> f64 {
+    row.quantity * (row.last_price - row.average_price)
+}
+
 pub fn mf_return_pct(row: &MfHolding) -> Option<f64> {
     (row.average_price != 0.0)
         .then(|| (row.last_price - row.average_price) / row.average_price * 100.0)
