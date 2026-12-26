@@ -52,7 +52,7 @@ const HOLDINGS_AVG: usize = 2;
 const HOLDINGS_LTP: usize = 3;
 
 fn holding_ltp(app: &App, holding: &Holding) -> f64 {
-    app.live_ltp(holding.instrument_token)
+    app.current_ltp(holding.instrument_token)
         .unwrap_or(holding.last_price)
 }
 

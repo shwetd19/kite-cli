@@ -240,7 +240,7 @@ fn holding_row(
     fit: &columns::ColumnFit,
     sym_w: u16,
 ) -> Row<'static> {
-    let ltp = app.live_ltp(h.instrument_token).unwrap_or(h.last_price);
+    let ltp = app.current_ltp(h.instrument_token).unwrap_or(h.last_price);
     let qty = crate::tui::data::holding_total_quantity(h);
     #[expect(
         clippy::cast_precision_loss,

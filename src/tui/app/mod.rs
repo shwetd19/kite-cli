@@ -3,6 +3,8 @@ mod perf;
 #[cfg(test)]
 mod regressions;
 #[cfg(test)]
+mod stale_holdings_tests;
+#[cfg(test)]
 mod test_support;
 
 mod alerts;

@@ -146,6 +146,15 @@ impl App {
         self.ticks.get(&token).and_then(|tick| tick.last_price)
     }
 
+    /// `None` while the ticker reconnects, and until the instrument ticks on the
+    /// new connection, so the price from the last poll is used instead.
+    pub fn current_ltp(&self, token: u32) -> Option<f64> {
+        if self.ws_state == WsState::Reconnecting || self.stale_ltps.contains(&token) {
+            return None;
+        }
+        self.live_ltp(token)
+    }
+
     pub fn flash_dir(&self, token: u32) -> Option<i8> {
         self.flash
             .get(&token)

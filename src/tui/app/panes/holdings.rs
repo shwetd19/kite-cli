@@ -256,14 +256,14 @@ impl App {
         };
         let order = |sort| {
             if !self.holdings_mtf {
-                return holdings_order(holdings, |token| self.live_ltp(token), sort);
+                return holdings_order(holdings, |token| self.current_ltp(token), sort);
             }
             let (natural, parts): (Vec<usize>, Vec<Holding>) = holdings
                 .iter()
                 .enumerate()
                 .filter_map(|(row, holding)| Some((row, data::holding_mtf_part(holding)?)))
                 .unzip();
-            holdings_order(&parts, |token| self.live_ltp(token), sort)
+            holdings_order(&parts, |token| self.current_ltp(token), sort)
                 .into_iter()
                 .map(|row| natural[row])
                 .collect()
@@ -276,7 +276,7 @@ impl App {
 
     pub fn overview_holdings_display_order(&self) -> Vec<usize> {
         match &self.holdings {
-            Some(holdings) => overview_holdings_order(holdings, |t| self.live_ltp(t)),
+            Some(holdings) => overview_holdings_order(holdings, |t| self.current_ltp(t)),
             None => Vec::new(),
         }
     }

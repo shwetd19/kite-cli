@@ -27,7 +27,7 @@ pub(in crate::tui::ui) fn draw_kpis(frame: &mut Frame, area: Rect, app: &App) {
 
     let has_holdings = app.holdings.is_some();
     let holdings = app.holdings.as_deref().unwrap_or(&[]);
-    let ltp = |token: u32| app.live_ltp(token);
+    let ltp = |token: u32| app.current_ltp(token);
     let totals = holdings_totals(holdings, ltp);
 
     let headline_w = portfolio.width.saturating_sub(2) as usize;
